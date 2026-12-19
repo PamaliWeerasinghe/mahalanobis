@@ -1,0 +1,7 @@
+{
+  "image": "data/val/patched/sample.jpg",
+  "layer_id": "yolov8n_layer1",
+  "latency_ms": 57.522,
+  "num_detections": 0,
+  "detections": []
+}

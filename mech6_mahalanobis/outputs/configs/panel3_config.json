@@ -1,0 +1,39 @@
+{
+  "panel3": {
+    "region": {
+      "join_cells": 1,
+      "mass_thresholds": "auto"
+    },
+    "calibrated": {
+      "yolov8n_layer1": {
+        "layer_threshold": 9.3316,
+        "class_thresholds": {
+          "bg": 3.5724,
+          "0_person": 3.4997,
+          "11_stop_sign": 7.8836,
+          "12_parking_meter": 3.3642,
+          "13_bench": 3.0346,
+          "1_bicycle": 3.0146,
+          "28_suitcase": 2.0954,
+          "2_car": 4.3577,
+          "3_motorcycle": 1.9777,
+          "4_airplane": 2.5776,
+          "5_bus": 2.5558,
+          "6_train": 9.3316,
+          "7_truck": 2.7884,
+          "8_boat": 3.0131,
+          "9_traffic_light": 11.0715
+        },
+        "region": {
+          "mass_thresholds": {
+            "0": 20.3511,
+            "1": 13.0542,
+            "2": 7.3623,
+            "3": 0.0
+          },
+          "clean_images_flagged": 0.0
+        }
+      }
+    }
+  }
+}
