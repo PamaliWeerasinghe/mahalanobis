@@ -24,6 +24,7 @@ class RegionCandidate:
     score: float
     peak: float
     cells: int
+    hot_cells: int = 0
 
 
 def morphological_open(mask: np.ndarray, thickness: int) -> np.ndarray:
@@ -83,7 +84,8 @@ def extract_regions_at_thickness(
             continue
 
         comp_hot = comp_mask & hot[sl_r, sl_c]
-        if comp_hot.any():
+        hot_cells = int(np.sum(comp_hot))
+        if hot_cells > 0:
             r_vals = ratios[sl_r, sl_c][comp_hot]
             mass = float(np.sum(r_vals - 1.0))
             score = float(np.mean(r_vals))
@@ -106,6 +108,7 @@ def extract_regions_at_thickness(
                 score=score,
                 peak=peak,
                 cells=cells,
+                hot_cells=hot_cells,
             )
         )
 

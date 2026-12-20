@@ -41,6 +41,23 @@ def test_within_scale_transitive_merge_and_mass_sum() -> None:
     assert merged[1].mass == pytest.approx(12.0)
 
 
+def test_within_scale_merge_score_weighted_by_hot_cells() -> None:
+    # Region A: 1 hot cell with r=5.0 -> mass=4.0, score=5.0
+    a = RegionCandidate(
+        box=(0, 0, 4, 4), mass=4.0, scale=1, score=5.0, peak=5.0, cells=4, hot_cells=1
+    )
+    # Region B: 4 hot cells with r=1.5 -> mass=2.0, score=1.5
+    b = RegionCandidate(
+        box=(3, 0, 7, 4), mass=2.0, scale=1, score=1.5, peak=1.5, cells=4, hot_cells=4
+    )
+    merged = merge_within_scale([a, b])
+    assert len(merged) == 1
+    assert merged[0].hot_cells == 5
+    # Exact mean r over all 5 hot cells = (5.0 + 4 * 1.5) / 5 = 2.2 (NOT mass-weighted 3.833)
+    assert merged[0].score == pytest.approx(2.2)
+    assert merged[0].mass == pytest.approx(6.0)
+
+
 def test_cross_scale_thickest_first_and_stride_scaling() -> None:
     regions_by_scale = {
         3: [

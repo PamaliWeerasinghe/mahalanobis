@@ -10,6 +10,13 @@ from detectors.base import DetectorAdapter, _FeatureCaptured, _prepare_batch_ten
 from detectors.weights_manager import ensure_weights
 
 
+def _ultralytics_device_arg(device: torch.device) -> str | int:
+    """Convert a ``torch.device`` into a reliable Ultralytics ``device`` argument."""
+    if device.type == "cuda":
+        return 0 if device.index is None else int(device.index)
+    return device.type
+
+
 def _parse_layer_index(layer_name: str) -> int:
     """Parse a registry string like ``'layer 1'`` into integer module index ``1``."""
     tokens = layer_name.strip().split()
@@ -49,6 +56,13 @@ class YOLODetectorAdapter(DetectorAdapter):
         self.yolo = YOLO(weights_path)
         self.model: nn.Module = self.yolo.model.to(self.device)
         self.model.eval()
+        # Fuse Conv+BN upfront so Step 1 (yolo.predict) and Phase 2 (extract_features)
+        # execute identical layers with zero fused/unfused drift.
+        if hasattr(self.model, "fuse"):
+            try:
+                self.model.fuse(verbose=False)
+            except TypeError:
+                self.model.fuse()
         for param in self.model.parameters():
             param.requires_grad_(False)
 
@@ -108,7 +122,7 @@ class YOLODetectorAdapter(DetectorAdapter):
                 source=batch,
                 conf=self.conf_threshold,
                 verbose=False,
-                device=str(self.device),
+                device=_ultralytics_device_arg(self.device),
             )
 
         if self._captured is None:

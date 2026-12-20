@@ -23,6 +23,14 @@ OUTPUTS_EVALUATIONS_DIR: str = "outputs/evaluations"
 
 INPUT_SIZE: tuple[int, int] = (640, 640)  # (H, W)
 
+LOCALIZATION_STEP_NAMES: tuple[str, ...] = (
+    "step1_distance_map",
+    "step2_hot_cells",
+    "step3_join_closing",
+    "step4_thickness_mass",
+    "step5_merge_boxes",
+)
+
 
 @dataclass(frozen=True)
 class DetectorSpec:
@@ -141,6 +149,19 @@ class PathsConfig:
     @property
     def evaluations_dir(self) -> Path:
         return self.outputs_dir / "evaluations"
+
+    def evaluations_for(self, detector_name: str) -> Path:
+        """Return model-specific evaluation directory ``outputs/evaluations/<detector>``."""
+        return self.evaluations_dir / detector_name.lower()
+
+    def evaluation_step_dir(self, detector_name: str, step_name: str) -> Path:
+        """Return ``outputs/evaluations/<detector>/<step_name>``."""
+        if step_name not in LOCALIZATION_STEP_NAMES:
+            raise ValueError(
+                f"Unknown localization step '{step_name}'. "
+                f"Expected one of: {', '.join(LOCALIZATION_STEP_NAMES)}"
+            )
+        return self.evaluations_for(detector_name) / step_name
 
     def ensure_all(self) -> None:
         """Create all required data, weights, and output directories if missing."""

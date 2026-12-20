@@ -21,10 +21,13 @@ from calibration.step4_io import (
     save_calibration_config,
     save_profiles,
 )
-from config import DetectorSpec
+from config import LOCALIZATION_STEP_NAMES, DetectorSpec
 from detectors.base import DetectorAdapter
 from evaluation.metrics import evaluate_predictions
-from evaluation.visualizer import save_localization_visualization
+from evaluation.visualizer import (
+    save_localization_step_visualizations,
+    save_localization_visualization,
+)
 from localization.step5_merge_boxes import localize_from_features
 
 
@@ -196,4 +199,21 @@ def test_full_pipeline_synthetic(tmp_path: Path) -> None:
     )
     assert vis_path.exists()
     assert vis_path.stat().st_size > 1000
+
+    step_paths = save_localization_step_visualizations(
+        image=dummy_rgb,
+        result=res,
+        output_dir=tmp_path / "evaluations" / "synthetic",
+        stem="sample",
+        class_ids=loaded_profiles.class_ids,
+        mass_thresholds=loaded_cfg["mass_thresholds"],
+        true_boxes=[true_patch],
+        heatmap_label="r(x)",
+        title_prefix="synthetic | sample",
+    )
+    assert tuple(step_paths.keys()) == LOCALIZATION_STEP_NAMES
+    for step_name in LOCALIZATION_STEP_NAMES:
+        expected = tmp_path / "evaluations" / "synthetic" / step_name / "sample.png"
+        assert step_paths[step_name] == expected
+        assert expected.exists() and expected.stat().st_size > 1000
 

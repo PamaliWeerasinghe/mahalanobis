@@ -67,10 +67,13 @@ def _merge_pair(a: RegionCandidate, b: RegionCandidate) -> RegionCandidate:
     )
     total_mass = a.mass + b.mass
     total_cells = a.cells + b.cells
-    if total_mass > 0.0:
-        score = (a.score * a.mass + b.score * b.mass) / total_mass
+    total_hot = a.hot_cells + b.hot_cells
+    if total_hot > 0:
+        score = (a.score * a.hot_cells + b.score * b.hot_cells) / float(total_hot)
+    elif total_cells > 0:
+        score = (a.score * a.cells + b.score * b.cells) / float(total_cells)
     else:
-        score = (a.score * a.cells + b.score * b.cells) / max(1, total_cells)
+        score = 0.0
 
     return RegionCandidate(
         box=union_box,
@@ -79,6 +82,7 @@ def _merge_pair(a: RegionCandidate, b: RegionCandidate) -> RegionCandidate:
         score=score,
         peak=max(a.peak, b.peak),
         cells=total_cells,
+        hot_cells=total_hot,
     )
 
 

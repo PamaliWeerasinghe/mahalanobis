@@ -1,0 +1,11 @@
+{
+  "tpr": 0.0,
+  "fpr": 0.0,
+  "patches_found": 0,
+  "total_true_patches": 0,
+  "correct_boxes": 0,
+  "total_pred_boxes": 0,
+  "clean_images_flagged": 0,
+  "total_clean_images": 25,
+  "mean_latency_ms": 22.583909804976145
+}

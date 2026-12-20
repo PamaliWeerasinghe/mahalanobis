@@ -19,7 +19,7 @@ from calibration.step4_io import load_calibration_config, load_profiles
 from config import DEFAULT_HPARAMS, DEFAULT_PATHS, ensure_directories, get_detector_spec
 from detectors import build_detector, image_to_tensor, load_image_rgb
 from evaluation.metrics import Box, evaluate_predictions
-from evaluation.visualizer import save_localization_visualization
+from evaluation.visualizer import save_localization_step_visualizations
 from localization.step5_merge_boxes import PatchDetection, localize_from_features
 
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -126,13 +126,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--layer-id", default=None)
     parser.add_argument(
         "--output-json",
-        default=str(DEFAULT_PATHS.evaluations_dir / "eval_report.json"),
-        help="Save evaluation summary JSON (default: outputs/evaluations/eval_report.json).",
+        default=None,
+        help="Save evaluation summary JSON (default: outputs/evaluations/<detector>/eval_report.json).",
     )
     parser.add_argument(
         "--vis-dir",
-        default=str(DEFAULT_PATHS.evaluations_dir),
-        help="Directory to save overlay PNGs (default: outputs/evaluations).",
+        default=None,
+        help="Directory to save overlay PNGs (default: outputs/evaluations/<detector>).",
     )
     parser.add_argument("--max-vis", type=int, default=10)
     parser.add_argument("--heatmap", choices=["r", "s"], default="r")
@@ -144,6 +144,15 @@ def main() -> None:
     args = parse_args()
     spec = get_detector_spec(args.detector)
     layer_id = args.layer_id or spec.layer_id
+
+    model_eval_dir = DEFAULT_PATHS.evaluations_for(spec.name)
+    model_eval_dir.mkdir(parents=True, exist_ok=True)
+    output_json = (
+        Path(args.output_json)
+        if args.output_json
+        else model_eval_dir / "eval_report.json"
+    )
+    vis_dir = Path(args.vis_dir) if args.vis_dir else model_eval_dir
 
     profiles_path = (
         Path(args.profiles)
@@ -193,18 +202,18 @@ def main() -> None:
         )
         patched_samples.append((true_boxes, result.detections))
 
-        if args.vis_dir and vis_saved < args.max_vis:
-            hmap = result.ratio_map if args.heatmap == "r" else result.distance_map
+        if vis_dir and vis_saved < args.max_vis:
             label = "r(x)" if args.heatmap == "r" else "s(x)"
-            out_vis = Path(args.vis_dir) / f"{img_path.stem}_overlay.png"
-            save_localization_visualization(
+            save_localization_step_visualizations(
                 image=rgb,
-                anomaly_map=hmap,
+                result=result,
+                output_dir=vis_dir,
+                stem=img_path.stem,
+                class_ids=profiles.class_ids,
+                mass_thresholds=cfg["mass_thresholds"],
                 true_boxes=true_boxes,
-                pred_detections=result.detections,
-                output_path=out_vis,
                 heatmap_label=label,
-                title=f"{img_path.name} ({len(result.detections)} pred / {len(true_boxes)} true)",
+                title_prefix=f"{spec.name} | {img_path.name}",
             )
             vis_saved += 1
 
@@ -235,12 +244,11 @@ def main() -> None:
     summary = asdict(report)
     print(json.dumps(summary, indent=2))
 
-    if args.output_json:
-        out_path = Path(args.output_json)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        with out_path.open("w", encoding="utf-8") as handle:
+    if output_json:
+        output_json.parent.mkdir(parents=True, exist_ok=True)
+        with output_json.open("w", encoding="utf-8") as handle:
             json.dump(summary, handle, indent=2)
-        print(f"Saved evaluation report -> {out_path}")
+        print(f"Saved evaluation report -> {output_json}")
 
 
 if __name__ == "__main__":

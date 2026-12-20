@@ -64,13 +64,18 @@ def load_profiles(path: str | Path) -> FeatureProfiles:
     )
 
 
+def _format_float(value: float, round_digits: int | None) -> float:
+    val = float(value)
+    return val if round_digits is None else round(val, round_digits)
+
+
 def save_calibration_config(
     path: str | Path,
     layer_id: str,
     threshold_result: ThresholdResult,
     mass_result: MassLimitsResult,
     join_cells: int = DEFAULT_HPARAMS.join_cells,
-    round_digits: int = 4,
+    round_digits: int | None = 6,
 ) -> Path:
     """Write or update the readable JSON calibration config for ``layer_id``."""
     out_path = Path(path)
@@ -87,17 +92,19 @@ def save_calibration_config(
     calibrated = panel3.setdefault("calibrated", {})
 
     calibrated[layer_id] = {
-        "layer_threshold": round(float(threshold_result.layer_threshold), round_digits),
+        "layer_threshold": _format_float(threshold_result.layer_threshold, round_digits),
         "class_thresholds": {
-            key: round(float(val), round_digits)
+            key: _format_float(val, round_digits)
             for key, val in threshold_result.class_thresholds.items()
         },
         "region": {
             "mass_thresholds": {
-                str(k): round(float(v), max(3, round_digits))
+                str(k): _format_float(v, round_digits)
                 for k, v in mass_result.mass_thresholds.items()
             },
-            "clean_images_flagged": round(float(mass_result.clean_images_flagged), 6),
+            "clean_images_flagged": _format_float(
+                mass_result.clean_images_flagged, round_digits
+            ),
         },
     }
 

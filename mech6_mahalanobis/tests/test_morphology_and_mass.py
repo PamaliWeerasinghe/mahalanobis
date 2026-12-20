@@ -93,6 +93,7 @@ def test_8_connectivity_and_mass_excludes_gap_filled_cells() -> None:
     reg = regions[0]
     assert reg.box == (1, 1, 3, 3)
     assert reg.cells == 3
+    assert reg.hot_cells == 2
     assert reg.mass == pytest.approx(4.5)
     assert reg.score == pytest.approx(3.25)
     assert reg.peak == pytest.approx(4.0)

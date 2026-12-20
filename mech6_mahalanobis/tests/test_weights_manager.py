@@ -131,3 +131,14 @@ def test_ensure_weights_unknown_detector_raises(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Unknown detector"):
         weights_manager.ensure_weights("nonexistent_detector", weights_dir=tmp_path)
 
+
+def test_ultralytics_device_arg_mapping() -> None:
+    import torch
+
+    from detectors.yolo_wrapper import _ultralytics_device_arg
+
+    assert _ultralytics_device_arg(torch.device("cpu")) == "cpu"
+    assert _ultralytics_device_arg(torch.device("mps")) == "mps"
+    assert _ultralytics_device_arg(torch.device("cuda")) == 0
+    assert _ultralytics_device_arg(torch.device("cuda", 1)) == 1
+

@@ -15,7 +15,10 @@ if str(PROJECT_ROOT) not in sys.path:
 from calibration.step4_io import load_calibration_config, load_profiles
 from config import DEFAULT_HPARAMS, DEFAULT_PATHS, ensure_directories, get_detector_spec
 from detectors import build_detector, image_to_tensor, load_image_rgb
-from evaluation.visualizer import save_localization_visualization
+from evaluation.visualizer import (
+    save_localization_step_visualizations,
+    save_localization_visualization,
+)
 from localization.step5_merge_boxes import localize_from_features
 
 
@@ -46,7 +49,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-vis",
         default=None,
-        help="Optional PNG visualization output (e.g., outputs/evaluations/overlay.png).",
+        help="Optional PNG visualization output (e.g., outputs/evaluations/<detector>/overlay.png).",
+    )
+    parser.add_argument(
+        "--vis-dir",
+        default=None,
+        help="Base directory for per-step localization PNGs (default: outputs/evaluations/<detector>).",
+    )
+    parser.add_argument(
+        "--no-save-steps",
+        action="store_true",
+        help="Skip saving per-step visualizations under outputs/evaluations/<detector>/step*/.",
     )
     parser.add_argument(
         "--heatmap",
@@ -108,9 +121,28 @@ def main() -> None:
         with out_json.open("w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2)
 
+    label = "r(x)" if args.heatmap == "r" else "s(x)"
+    if not args.no_save_steps:
+        step_root = (
+            Path(args.vis_dir)
+            if args.vis_dir
+            else DEFAULT_PATHS.evaluations_for(spec.name)
+        )
+        saved_steps = save_localization_step_visualizations(
+            image=rgb,
+            result=result,
+            output_dir=step_root,
+            stem=Path(args.image).stem,
+            class_ids=profiles.class_ids,
+            mass_thresholds=cfg["mass_thresholds"],
+            true_boxes=None,
+            heatmap_label=label,
+            title_prefix=f"{spec.name} | {Path(args.image).name}",
+        )
+        print(f"Saved {len(saved_steps)} step visualizations -> {step_root}")
+
     if args.output_vis:
         hmap = result.ratio_map if args.heatmap == "r" else result.distance_map
-        label = "r(x)" if args.heatmap == "r" else "s(x)"
         save_localization_visualization(
             image=rgb,
             anomaly_map=hmap,

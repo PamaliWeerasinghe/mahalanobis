@@ -83,9 +83,21 @@ python pipelines/run_localization.py \
 
 ### 3. Evaluation & Visualization (Phase 3)
 
-Defaults read from `data/val/clean/`, `data/val/patched/`, and `data/val/annotations/`, saving metrics and overlay PNGs to `outputs/evaluations/`:
+Defaults read from `data/val/clean/`, `data/val/patched/`, and `data/val/annotations/`, saving `eval_report.json` and per-step diagnostic PNGs under `outputs/evaluations/<detector>/`:
+
+```text
+outputs/evaluations/<detector>/
+├── eval_report.json
+├── step1_distance_map/     # Input RGB, distance map s(x), nearest class k*(x)
+├── step2_hot_cells/        # Ratio map r(x) and binary hot mask H (r > 1)
+├── step3_join_closing/     # Before/after 3x3 morphological closing J (bridged cells in cyan)
+├── step4_thickness_mass/   # Opened masks O_t (t=0..3) and kept boxes M(R) > L(t)
+└── step5_merge_boxes/      # Final side-by-side overlay (cyan GT, magenta detections)
+```
 
 ```bash
 python pipelines/run_evaluation.py --detector yolov8n --max-vis 10
 ```
+
+`run_localization.py` also saves the same five step folders under `outputs/evaluations/<detector>/` by default (pass `--no-save-steps` to disable or `--vis-dir` to change the base folder).
 
